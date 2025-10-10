@@ -1,0 +1,16 @@
+# Railway Configuration
+# This file helps Railway.app automatically detect and deploy your services
+
+# Backend Service
+[backend]
+builder = "NIXPACKS"
+buildCommand = "npm install && npx prisma generate"
+startCommand = "npm start"
+watchPatterns = ["**/*.js", "prisma/**/*"]
+
+# Environment variables will be set in Railway dashboard:
+# - DATABASE_URL
+# - JWT_SECRET
+# - FRONTEND_URL
+# - PORT (Railway sets this automatically)
+
