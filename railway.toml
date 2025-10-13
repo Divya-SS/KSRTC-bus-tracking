@@ -1,16 +1,17 @@
-# Railway Configuration
-# This file helps Railway.app automatically detect and deploy your services
+# Railway Configuration for KSRTC Bus Tracking Backend
+# Railway will automatically detect this file and use these settings
 
-# Backend Service
-[backend]
+[build]
 builder = "NIXPACKS"
-buildCommand = "npm install && npx prisma generate"
-startCommand = "npm start"
-watchPatterns = ["**/*.js", "prisma/**/*"]
+buildCommand = "cd backend && npm install && npx prisma generate"
 
-# Environment variables will be set in Railway dashboard:
-# - DATABASE_URL
-# - JWT_SECRET
-# - FRONTEND_URL
-# - PORT (Railway sets this automatically)
+[deploy]
+startCommand = "cd backend && npm start"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 100
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
+
+[env]
+NODE_ENV = "production"
 
