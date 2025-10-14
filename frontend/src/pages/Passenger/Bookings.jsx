@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   TicketIcon,
   TruckIcon,
@@ -12,19 +13,31 @@ import {
 const PassengerBookings = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   useEffect(() => {
-    fetchBookings();
-  }, []);
+    if (user?.id) {
+      fetchBookings();
+    }
+  }, [user]);
 
   const fetchBookings = async () => {
+    if (!user?.id) {
+      console.error('User ID not available');
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const response = await axios.get(`${API_BASE_URL}/bookings`, {
         params: {
-          userId: localStorage.getItem('userId')
+          userId: user.id
+        },
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       });
       setBookings(response.data.bookings);
@@ -42,12 +55,17 @@ const PassengerBookings = () => {
     }
 
     try {
-      await axios.put(`${API_BASE_URL}/bookings/${bookingId}/cancel`);
+      await axios.put(`${API_BASE_URL}/bookings/${bookingId}/cancel`, {}, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
       toast.success('Booking cancelled successfully');
       fetchBookings();
     } catch (error) {
       console.error('Error cancelling booking:', error);
-      toast.error('Failed to cancel booking');
+      const errorMessage = error.response?.data?.message || 'Failed to cancel booking';
+      toast.error(errorMessage);
     }
   };
 

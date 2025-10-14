@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSocket } from '../../contexts/SocketContext';
-import { useNotifications } from '../../contexts/NotificationContext';
+import { useAuth } from '../../contexts/AuthContext';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import OpenStreetMapComponent from '../../components/Maps/OpenStreetMapComponent';
@@ -19,13 +19,16 @@ const PassengerTracking = () => {
   const [loading, setLoading] = useState(true);
 
   const { socket, isConnected, joinTrip, leaveTrip, onLocationUpdate } = useSocket();
-  const { notificationService } = useNotifications();
+  const { user } = useAuth();
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   useEffect(() => {
-    fetchUpcomingBookings();
-  }, []);
+    if (user?.id) {
+      fetchUpcomingBookings();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   useEffect(() => {
     if (socket && selectedTrip) {
@@ -45,12 +48,21 @@ const PassengerTracking = () => {
   }, [socket, selectedTrip, joinTrip, leaveTrip, onLocationUpdate]);
 
   const fetchUpcomingBookings = async () => {
+    if (!user?.id) {
+      console.error('User ID not available');
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const response = await axios.get(`${API_BASE_URL}/bookings`, {
         params: {
-          userId: localStorage.getItem('userId'),
+          userId: user.id,
           status: 'CONFIRMED'
+        },
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       });
 
@@ -80,7 +92,11 @@ const PassengerTracking = () => {
 
   const fetchLatestLocation = async (tripId) => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/locations/trip/${tripId}/latest`);
+      const response = await axios.get(`${API_BASE_URL}/locations/trip/${tripId}/latest`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
       if (response.data.location) {
         setCurrentLocation(response.data.location);
       }

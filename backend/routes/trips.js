@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
 // Get all trips
 router.get('/', authenticateToken, async (req, res) => {
   try {
-    const { status, date, driverId } = req.query;
+    const { status, date, driverId, routeId } = req.query;
     
     let whereClause = {};
     
@@ -29,6 +29,10 @@ router.get('/', authenticateToken, async (req, res) => {
     
     if (driverId) {
       whereClause.driverId = driverId;
+    }
+
+    if (routeId) {
+      whereClause.routeId = routeId;
     }
 
     const trips = await prisma.trip.findMany({

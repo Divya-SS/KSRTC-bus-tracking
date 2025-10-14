@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import LiveTracking from '../../components/Tracking/LiveTracking';
+import BookingModal from '../../components/Passenger/BookingModal';
 import {
   MapIcon,
   ClockIcon,
@@ -22,6 +23,8 @@ const PassengerRoutes = () => {
   const [searchLoading, setSearchLoading] = useState(false);
   const [showMapModal, setShowMapModal] = useState(false);
   const [mapRoute, setMapRoute] = useState(null);
+  const [showBookingModal, setShowBookingModal] = useState(false);
+  const [selectedTrip, setSelectedTrip] = useState(null);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -32,7 +35,11 @@ const PassengerRoutes = () => {
   const fetchRoutes = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_BASE_URL}/routes`);
+      const response = await axios.get(`${API_BASE_URL}/routes`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
       setRoutes(response.data.routes);
     } catch (error) {
       console.error('Error fetching routes:', error);
@@ -50,7 +57,11 @@ const PassengerRoutes = () => {
 
     try {
       setSearchLoading(true);
-      const response = await axios.get(`${API_BASE_URL}/routes/search/${searchQuery}`);
+      const response = await axios.get(`${API_BASE_URL}/routes/search/${searchQuery}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
       setRoutes(response.data.routes);
     } catch (error) {
       console.error('Error searching routes:', error);
@@ -66,6 +77,9 @@ const PassengerRoutes = () => {
         params: {
           routeId,
           status: 'SCHEDULED'
+        },
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       });
       
@@ -303,14 +317,14 @@ const PassengerRoutes = () => {
                         
                         <button
                           onClick={() => {
-                            // Navigate to booking page or open booking modal
-                            toast.success('Booking functionality would be implemented here');
+                            setSelectedTrip(trip);
+                            setShowBookingModal(true);
                           }}
                           className="btn-primary text-xs py-1 px-2"
                           disabled={getAvailableSeats(trip) === 0}
                         >
                           <CalendarIcon className="h-3 w-3 mr-1" />
-                          Book Now
+                          {getAvailableSeats(trip) === 0 ? 'Fully Booked' : 'Book Now'}
                         </button>
                       </div>
                     </div>
@@ -498,6 +512,24 @@ const PassengerRoutes = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Booking Modal */}
+      {showBookingModal && selectedTrip && (
+        <BookingModal
+          trip={selectedTrip}
+          route={selectedRoute}
+          onClose={() => {
+            setShowBookingModal(false);
+            setSelectedTrip(null);
+          }}
+          onBookingComplete={(booking) => {
+            // Refresh available trips to update seat count
+            if (selectedRoute) {
+              fetchAvailableTrips(selectedRoute.id);
+            }
+          }}
+        />
       )}
     </div>
   );
